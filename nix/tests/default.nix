@@ -133,7 +133,29 @@
             touch $out
           '';
 
-          eval-module-render-workflows-example = pkgs.runCommand "eval-module-render-workflows-example" { } ''
+          renamed-defaults-warnings =
+            let
+              warningsOf =
+                exampleConfig:
+                (lib.evalModules {
+                  modules = [
+                    ../flake-modules/actions-nix/ci.nix
+                    exampleConfig
+                  ];
+                }).config.warnings;
+            in
+            assert lib.assertMsg (
+              warningsOf nixFlakeCheckValidConfig == [ ]
+            ) "defaultValues should not produce warnings";
+            assert lib.assertMsg (
+              warningsOf { defaults.jobs.runs-on = "macos-latest"; } != [ ]
+            ) "defaults should produce a rename warning";
+            assert lib.assertMsg (
+              evalExample.config.warnings == [ ]
+            ) "lib.evalModule should not produce warnings for defaultValues";
+            pkgs.runCommand "renamed-defaults-warnings" { } "touch $out";
+
+          eval-module-render-workflows-example =pkgs.runCommand "eval-module-render-workflows-example" { } ''
             mkdir $out
             cd $out
             ${evalExample.config.build.renderWorkflows}/bin/render-workflows --no-prepend-git-root

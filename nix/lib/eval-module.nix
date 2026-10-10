@@ -73,11 +73,12 @@ let
             '';
       };
     };
+  evaluated = lib.evalModules {
+    modules = [
+      ../flake-modules/actions-nix/ci.nix
+      renderModule
+      ciConfig
+    ];
+  };
 in
-lib.evalModules {
-  modules = [
-    ../flake-modules/actions-nix/ci.nix
-    renderModule
-    ciConfig
-  ];
-}
+lib.foldr lib.warn evaluated evaluated.config.warnings

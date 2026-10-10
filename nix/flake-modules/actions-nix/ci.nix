@@ -81,6 +81,15 @@ let
 
   ciModule = {
     options = {
+      warnings = lib.mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        internal = true;
+        description = ''
+          Warnings collected during evaluation, e.g. for renamed options.
+          Emitted by `lib.evalModule`.
+        '';
+      };
       pre-commit = {
         enable = lib.mkEnableOption ''
           pre-commit generation of workflow yaml files.
@@ -177,10 +186,18 @@ let
     };
 
     config = { };
-    imports =
-      # TODO: Does not warn consistently
-      # Maybe related to: https://github.com/NixOS/nixpkgs/issues/96006
-      [ (lib.mkRenamedOptionModule [ "defaults" ] [ "defaultValues" ]) ];
+    imports = [
+      # Like lib.mkRenamedOptionModule, but warns through the `warnings`
+      # option only when `defaults` is actually defined, instead of tracing
+      # whenever the alias value happens to be read.
+      (lib.doRename {
+        from = [ "defaults" ];
+        to = [ "defaultValues" ];
+        visible = false;
+        warn = true;
+        use = lib.id;
+      })
+    ];
 
   };
 

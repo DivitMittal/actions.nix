@@ -36,7 +36,11 @@ in
     perSystem =
       { pkgs, ... }:
       let
-        actionsEval = actionsNixLib.evalModule pkgs config.flake.actions-nix;
+        # Drop the `defaults` alias of `defaultValues` so it is not re-defined
+        # (and falsely reported as used) when the config is evaluated again.
+        actionsEval = actionsNixLib.evalModule pkgs (
+          builtins.removeAttrs config.flake.actions-nix [ "defaults" ]
+        );
       in
       {
         # TODO: Should definition not be automatic on flake-module import?
