@@ -36,7 +36,12 @@ in
     perSystem =
       { pkgs, ... }:
       let
-        actionsEval = actionsNixLib.evalModule pkgs config.flake.actions-nix;
+        # mkRenamedOptionModule keeps a synthetic `defaults` attr on the evaluated
+        # config, so re-evaluating it triggers the obsolete-option trace even when
+        # callers only use `defaultValues`.
+        actionsEval = actionsNixLib.evalModule pkgs (
+          builtins.removeAttrs config.flake.actions-nix [ "defaults" ]
+        );
       in
       {
         # TODO: Should definition not be automatic on flake-module import?
